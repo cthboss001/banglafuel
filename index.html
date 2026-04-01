@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BanglaFuel -- National Fuel Quota Management System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'DM Sans', sans-serif; background: #060d18; color: #e2e8f0; min-height: 100vh; overflow-x: hidden; }
+    .bg-mesh { position: fixed; inset: 0; z-index: 0; background: radial-gradient(ellipse at 15% 15%, rgba(0,168,107,0.13) 0%, transparent 52%), radial-gradient(ellipse at 85% 85%, rgba(0,100,60,0.09) 0%, transparent 50%), radial-gradient(ellipse at 50% 0%, rgba(240,180,41,0.05) 0%, transparent 40%), #060d18; }
+    .bg-grid { position: fixed; inset: 0; z-index: 0; background-image: linear-gradient(rgba(0,168,107,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(0,168,107,0.025) 1px, transparent 1px); background-size: 44px 44px; }
+    .glass { background: rgba(10,18,34,0.72); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); border: 1px solid rgba(255,255,255,0.07); }
+    .input-field { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); color: #e2e8f0; outline: none; transition: all 0.25s; border-radius: 10px; padding: 13px 16px; width: 100%; font-family: 'DM Sans', sans-serif; font-size: 14.5px; }
+    .input-field:focus { border-color: rgba(0,168,107,0.55); box-shadow: 0 0 0 3px rgba(0,168,107,0.1); background: rgba(0,168,107,0.04); }
+    .input-field::placeholder { color: rgba(226,232,240,0.28); }
+    .btn-primary { background: linear-gradient(135deg, #00a86b, #009960); color: #fff; border: none; border-radius: 10px; padding: 13px 24px; font-family: 'Rajdhani', sans-serif; font-weight: 600; font-size: 15.5px; letter-spacing: 0.4px; cursor: pointer; transition: all 0.25s; }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(0,168,107,0.38); }
+    .btn-primary:active { transform: none; }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+    .btn-outline { background: transparent; color: #00a86b; border: 1px solid rgba(0,168,107,0.35); border-radius: 10px; padding: 11px 20px; font-family: 'DM Sans', sans-serif; font-weight: 500; font-size: 14px; cursor: pointer; transition: all 0.25s; }
+    .btn-outline:hover { background: rgba(0,168,107,0.09); border-color: rgba(0,168,107,0.6); }
+    .quota-bar { height: 8px; background: rgba(255,255,255,0.07); border-radius: 99px; overflow: hidden; }
+    .quota-fill { height: 100%; border-radius: 99px; transition: width 1.2s cubic-bezier(0.16,1,0.3,1); }
+    .badge { padding: 3px 10px; border-radius: 99px; font-size: 10.5px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; }
+    .badge-green { background: rgba(0,168,107,0.14); color: #00a86b; border: 1px solid rgba(0,168,107,0.28); }
+    .badge-red { background: rgba(239,68,68,0.13); color: #ef4444; border: 1px solid rgba(239,68,68,0.28); }
+    .badge-yellow { background: rgba(240,180,41,0.13); color: #f0b429; border: 1px solid rgba(240,180,41,0.28); }
+    .badge-blue { background: rgba(59,130,246,0.13); color: #60a5fa; border: 1px solid rgba(59,130,246,0.28); }
+    .sidebar { width: 256px; height: 100vh; position: fixed; left: 0; top: 0; z-index: 50; display: flex; flex-direction: column; padding: 22px 14px; border-right: 1px solid rgba(255,255,255,0.065); }
+    .main-content { margin-left: 256px; min-height: 100vh; }
+    .nav-item { display: flex; align-items: center; gap: 11px; padding: 11px 14px; border-radius: 10px; cursor: pointer; transition: all 0.2s; color: rgba(226,232,240,0.45); font-size: 13.5px; font-weight: 500; margin-bottom: 3px; border: 1px solid transparent; }
+    .nav-item:hover { background: rgba(255,255,255,0.045); color: #e2e8f0; }
+    .nav-item.active { background: rgba(0,168,107,0.11); color: #00a86b; border-color: rgba(0,168,107,0.18); }
+    .data-table { width: 100%; border-collapse: collapse; }
+    .data-table th { text-align: left; padding: 12px 16px; font-family: 'Rajdhani', sans-serif; font-weight: 600; font-size: 11.5px; letter-spacing: 1.1px; text-transform: uppercase; color: rgba(226,232,240,0.38); border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .data-table td { padding: 13px 16px; font-size: 13.5px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
+    .data-table tbody tr:hover td { background: rgba(255,255,255,0.018); }
+    .data-table tbody tr:last-child td { border-bottom: none; }
+    .num { font-family: 'Rajdhani', sans-serif; font-weight: 700; }
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0,168,107,0.28); border-radius: 3px; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes toastIn { from { opacity: 0; transform: translateX(110%); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes pulseDot { 0%,100% { opacity:1; } 50% { opacity:0.35; } }
+    .anim-slide { animation: slideUp 0.42s cubic-bezier(0.16,1,0.3,1) forwards; }
+    .anim-fade { animation: fadeIn 0.3s ease forwards; }
+    .anim-spin { animation: spin 0.85s linear infinite; }
+    .anim-toast { animation: toastIn 0.38s cubic-bezier(0.16,1,0.3,1) forwards; }
+    @media (max-width: 768px) { .sidebar { transform: translateX(-100%); transition: transform 0.3s ease; } .sidebar.open { transform: translateX(0); } .main-content { margin-left: 0; } }
+  </style>
+</head>
+<body>
+<div class="bg-mesh"></div>
+<div class="bg-grid"></div>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback } = React;
+
+/* -------- MOCK DATA -------- */
+const OPERATORS = {
+  admin:     { password:"Fuel@2024", name:"Admin Officer",        station:"Dhaka Central Depot",       id:"OP-001", role:"Admin"    },
+  operator1: { password:"Op@2024",   name:"Md. Jahangir Alam",    station:"Mirpur Fuel Station #3",    id:"OP-042", role:"Operator" },
+  operator2: { password:"Op@2024",   name:"Ms. Sharmin Akter",    station:"Uttara Fuel Station #7",    id:"OP-071", role:"Operator" },
+};
+
+const INIT_CITIZENS = {
+  "1991001234567":{ nid:"1991001234567", name:"Md. Karim Uddin",    fatherName:"Md. Rahim Uddin",    dob:"12 Mar 1985", division:"Dhaka",       district:"Dhaka",       upazila:"Mirpur",          vehicle:"Private Car",          vehicleReg:"DHK-GA-11-1234", fuelType:"Octane",  monthlyQuota:40,  usedQuota:18, status:"active",    av:"KU" },
+  "1992003456789":{ nid:"1992003456789", name:"Mrs. Fatema Begum",  fatherName:"Md. Aziz Mia",       dob:"5 Jun 1990",  division:"Chittagong",  district:"Chattogram",  upazila:"Kotwali",         vehicle:"Motorcycle",           vehicleReg:"CTG-NA-23-5678", fuelType:"Petrol",  monthlyQuota:15,  usedQuota:3,  status:"active",    av:"FB" },
+  "1993005678901":{ nid:"1993005678901", name:"Md. Hasan Mahmud",   fatherName:"Md. Jalal Mahmud",   dob:"22 Nov 1978", division:"Sylhet",      district:"Sylhet",      upazila:"Sylhet Sadar",    vehicle:"CNG Auto-Rickshaw",     vehicleReg:"SYL-TA-05-9012", fuelType:"CNG",     monthlyQuota:30,  usedQuota:25, status:"active",    av:"HM" },
+  "1994007890123":{ nid:"1994007890123", name:"Md. Rahim Sheikh",   fatherName:"Md. Jabbar Sheikh",  dob:"8 Jan 1972",  division:"Rajshahi",    district:"Rajshahi",    upazila:"Rajshahi City",   vehicle:"Commercial Truck",      vehicleReg:"RJH-T-14-3456",  fuelType:"Diesel",  monthlyQuota:100, usedQuota:0,  status:"active",    av:"RS" },
+  "1995009012345":{ nid:"1995009012345", name:"Ms. Nusrat Jahan",   fatherName:"Md. Shafiqul Islam", dob:"30 Sep 1993", division:"Khulna",      district:"Khulna",      upazila:"Khulna Sadar",    vehicle:"Private Car",          vehicleReg:"KHU-GA-31-7890", fuelType:"Octane",  monthlyQuota:40,  usedQuota:40, status:"active",    av:"NJ" },
+  "1996001122334":{ nid:"1996001122334", name:"Md. Arif Hossain",   fatherName:"Md. Selim Hossain",  dob:"14 Feb 1988", division:"Barishal",    district:"Barishal",    upazila:"Barishal Sadar",  vehicle:"Motorcycle",           vehicleReg:"BRH-NA-16-2233", fuelType:"Petrol",  monthlyQuota:15,  usedQuota:7,  status:"active",    av:"AH" },
+  "1997003344556":{ nid:"1997003344556", name:"Md. Tariq Islam",    fatherName:"Md. Nurul Islam",    dob:"19 Jul 1980", division:"Mymensingh",  district:"Mymensingh",  upazila:"Mymensingh Sadar",vehicle:"Microbus",             vehicleReg:"MYM-TA-17-4455", fuelType:"Diesel",  monthlyQuota:60,  usedQuota:45, status:"active",    av:"TI" },
+  "1998005566778":{ nid:"1998005566778", name:"Mrs. Sumaiya Akter", fatherName:"Md. Habibur Rahman", dob:"3 Apr 1995",  division:"Rangpur",     district:"Rangpur",     upazila:"Rangpur Sadar",   vehicle:"Private Car",          vehicleReg:"RNG-GA-18-5566", fuelType:"Octane",  monthlyQuota:40,  usedQuota:12, status:"active",    av:"SA" },
+  "1999007788990":{ nid:"1999007788990", name:"Md. Kamal Hossain",  fatherName:"Md. Siraj Hossain",  dob:"25 Dec 1975", division:"Dhaka",       district:"Narayanganj", upazila:"Narayanganj Sadar",vehicle:"Private Car",         vehicleReg:"NAR-GA-11-8899", fuelType:"Octane",  monthlyQuota:40,  usedQuota:35, status:"suspended", av:"KH" },
+};
+
+const mkId = () => 'TXN-' + Date.now().toString(36).toUpperCase() + '-' + Math.random().toString(36).substr(2,4).toUpperCase();
+const mkTime = (offset=0) => {
+  const d = new Date(Date.now() - offset);
+  const p = n => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+};
+
+const INIT_TXN = [
+  {id:mkId(),time:mkTime(20*60000),  citizenName:"Md. Karim Uddin",    nid:"1991001234567",fuelType:"Octane", amount:10, station:"Mirpur Fuel Station #3",  operator:"Md. Jahangir Alam",  status:"success"},
+  {id:mkId(),time:mkTime(35*60000),  citizenName:"Mrs. Fatema Begum",  nid:"1992003456789",fuelType:"Petrol", amount:3,  station:"Mirpur Fuel Station #3",  operator:"Md. Jahangir Alam",  status:"success"},
+  {id:mkId(),time:mkTime(55*60000),  citizenName:"Md. Hasan Mahmud",   nid:"1993005678901",fuelType:"CNG",    amount:8,  station:"Mirpur Fuel Station #3",  operator:"Md. Jahangir Alam",  status:"success"},
+  {id:mkId(),time:mkTime(90*60000),  citizenName:"Ms. Nusrat Jahan",   nid:"1995009012345",fuelType:"Octane", amount:0,  station:"Mirpur Fuel Station #3",  operator:"Md. Jahangir Alam",  status:"denied",  note:"Monthly quota exhausted"},
+  {id:mkId(),time:mkTime(140*60000), citizenName:"Mrs. Sumaiya Akter", nid:"1998005566778",fuelType:"Octane", amount:12, station:"Uttara Fuel Station #7",  operator:"Ms. Sharmin Akter",  status:"success"},
+  {id:mkId(),time:mkTime(165*60000), citizenName:"Md. Tariq Islam",    nid:"1997003344556",fuelType:"Diesel", amount:20, station:"Uttara Fuel Station #7",  operator:"Ms. Sharmin Akter",  status:"success"},
+  {id:mkId(),time:mkTime(210*60000), citizenName:"Md. Kamal Hossain",  nid:"1999007788990",fuelType:"Octane", amount:0,  station:"Dhaka Central Depot",     operator:"Admin Officer",       status:"denied",  note:"Account suspended"},
+  {id:mkId(),time:mkTime(260*60000), citizenName:"Md. Arif Hossain",   nid:"1996001122334",fuelType:"Petrol", amount:7,  station:"Dhaka Central Depot",     operator:"Admin Officer",       status:"success"},
+  {id:mkId(),time:mkTime(1440*60000),citizenName:"Md. Karim Uddin",    nid:"1991001234567",fuelType:"Octane", amount:8,  station:"Mirpur Fuel Station #3",  operator:"Md. Jahangir Alam",  status:"success"},
+  {id:mkId(),time:mkTime(1510*60000),citizenName:"Md. Hasan Mahmud",   nid:"1993005678901",fuelType:"CNG",    amount:17, station:"Mirpur Fuel Station #3",  operator:"Md. Jahangir Alam",  status:"success"},
+  {id:mkId(),time:mkTime(1580*60000),citizenName:"Md. Tariq Islam",    nid:"1997003344556",fuelType:"Diesel", amount:25, station:"Dhaka Central Depot",     operator:"Admin Officer",       status:"success"},
+  {id:mkId(),time:mkTime(2880*60000),citizenName:"Md. Rahim Sheikh",   nid:"1994007890123",fuelType:"Diesel", amount:50, station:"Dhaka Central Depot",     operator:"Admin Officer",       status:"success"},
+];
+
+const FUEL_COL = { Octane:"#f97316", Petrol:"#a78bfa", Diesel:"#60a5fa", CNG:"#34d399" };
+
+/* -------- SVG ICONS -------- */
+const I = {
+  fuel: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 22V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v17"/><path d="M3 22h11"/><path d="M14 10h2a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M18 8.5V8a2 2 0 0 0-2-2h-1"/></svg>,
+  id:   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="7" width="20" height="14" rx="2"/><circle cx="8" cy="14" r="2"/><line x1="13" y1="12" x2="20" y2="12"/><line x1="13" y1="16" x2="20" y2="16"/><path d="M16 3v4M8 3v4"/></svg>,
+  log:  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>,
+  grid: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>,
+  out:  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>,
+  ok:   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>,
+  x:    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+  srch: <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>,
+  warn: <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+  eye: (show) => show
+    ? <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+    : <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>,
+  chev: (dir='r') => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{transform: dir==='l'?'rotate(180deg)':''}}><polyline points="9 18 15 12 9 6"/></svg>,
+};
+
+/* -------- TOAST -------- */
+const Toasts = ({ toasts, remove }) => (
+  <div style={{position:'fixed',top:18,right:18,zIndex:9999,display:'flex',flexDirection:'column',gap:9,maxWidth:370}}>
+    {toasts.map(t=>(
+      <div key={t.id} className="anim-toast glass" style={{padding:'13px 16px',borderRadius:13,display:'flex',alignItems:'flex-start',gap:11,border:`1px solid ${t.type==='success'?'rgba(0,168,107,0.28)':t.type==='error'?'rgba(239,68,68,0.28)':'rgba(240,180,41,0.28)'}`,boxShadow:`0 10px 36px ${t.type==='success'?'rgba(0,168,107,0.18)':t.type==='error'?'rgba(239,68,68,0.18)':'rgba(0,0,0,0.28)'}`,minWidth:280}}>
+        <div style={{width:32,height:32,borderRadius:8,flexShrink:0,background:t.type==='success'?'rgba(0,168,107,0.18)':t.type==='error'?'rgba(239,68,68,0.18)':'rgba(240,180,41,0.18)',display:'flex',alignItems:'center',justifyContent:'center',color:t.type==='success'?'#00a86b':t.type==='error'?'#ef4444':'#f0b429'}}>
+          {t.type==='success'?I.ok:t.type==='error'?I.x:I.warn}
+        </div>
+        <div style={{flex:1}}>
+          <p style={{fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:13.5,marginBottom:2,letterSpacing:0.3}}>{t.title}</p>
+          {t.msg&&<p style={{fontSize:12.5,color:'rgba(226,232,240,0.58)',lineHeight:1.45}}>{t.msg}</p>}
+        </div>
+        <button onClick={()=>remove(t.id)} style={{background:'none',border:'none',cursor:'pointer',color:'rgba(226,232,240,0.35)',padding:2,display:'flex',marginTop:-1}}>{I.x}</button>
+      </div>
+    ))}
+  </div>
+);
+
+/* -------- LOGIN -------- */
+const Login = ({ onLogin }) => {
+  const [u,setU]=useState(''); const [p,setP]=useState(''); const [show,setShow]=useState(false);
+  const [loading,setLoading]=useState(false); const [err,setErr]=useState(''); const [on,setOn]=useState(false);
+  useEffect(()=>{setTimeout(()=>setOn(true),60);},[]);
+  const go = async () => {
+    if(!u||!p){setErr('Please enter your credentials.');return;}
+    setLoading(true);setErr('');
+    await new Promise(r=>setTimeout(r,1300));
+    const op=OPERATORS[u];
+    if(op&&op.password===p){onLogin({...op,username:u});}
+    else{setErr('Invalid credentials. Check the demo logins below.');setLoading(false);}
+  };
+  return (
+    <div style={{minHeight:'100vh',display:'flex',alignItems:'center',justifyContent:'center',padding:20,position:'relative',zIndex:1}}>
+      <div style={{width:'100%',maxWidth:432,opacity:on?1:0,transform:on?'none':'translateY(28px)',transition:'all 0.6s cubic-bezier(0.16,1,0.3,1)'}}>
+        {/* Logo */}
+        <div style={{textAlign:'center',marginBottom:38}}>
+          <div style={{display:'inline-flex',alignItems:'center',justifyContent:'center',width:70,height:70,borderRadius:20,background:'linear-gradient(135deg,rgba(0,168,107,0.18),rgba(0,168,107,0.05))',border:'1px solid rgba(0,168,107,0.28)',marginBottom:18,boxShadow:'0 0 44px rgba(0,168,107,0.18)'}}>
+            <svg width="36" height="36" viewBox="0 0 80 80" fill="none">
+              <circle cx="40" cy="40" r="36" fill="rgba(0,168,107,0.12)" stroke="#00a86b" strokeWidth="1.5"/>
+              <path d="M25 48 L40 20 L55 48 Z" fill="rgba(0,168,107,0.25)" stroke="#00a86b" strokeWidth="1.5"/>
+              <circle cx="40" cy="40" r="6" fill="#00a86b" opacity="0.8"/>
+              <line x1="40" y1="48" x2="40" y2="58" stroke="#00a86b" strokeWidth="2" strokeLinecap="round"/>
+              <line x1="33" y1="58" x2="47" y2="58" stroke="#00a86b" strokeWidth="2" strokeLinecap="round"/>
+            </svg>
+          </div>
+          <h1 style={{fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:29,letterSpacing:1.5,lineHeight:1}}>
+            <span style={{color:'#00a86b'}}>BANGLA</span><span style={{color:'#e2e8f0'}}>FUEL</span>
+          </h1>
+          <p style={{color:'rgba(226,232,240,0.35)',fontSize:12,marginTop:7,letterSpacing:'2.5px',textTransform:'uppercase',fontFamily:'Rajdhani,sans-serif'}}>National Quota Management System</p>
+        </div>
+        {/* Card */}
+        <div className="glass" style={{borderRadius:20,padding:36,boxShadow:'0 28px 90px rgba(0,0,0,0.45)'}}>
+          <h2 style={{fontFamily:'Rajdhani,sans-serif',fontWeight:600,fontSize:19,marginBottom:26,color:'rgba(226,232,240,0.7)',letterSpacing:0.4}}>Operator Login</h2>
+          <div style={{display:'flex',flexDirection:'column',gap:15}}>
+            <div>
+              <label style={{fontSize:11.5,color:'rgba(226,232,240,0.42)',textTransform:'uppercase',letterSpacing:1.1,fontWeight:600,display:'block',marginBottom:8}}>Username</label>
+              <input className="input-field" placeholder="Enter operator username" value={u} onChange={e=>setU(e.target.value)} onKeyDown={e=>e.key==='Enter'&&go()} autoComplete="username"/>
+            </div>
+            <div>
+              <label style={{fontSize:11.5,color:'rgba(226,232,240,0.42)',textTransform:'uppercase',letterSpacing:1.1,fontWeight:600,display:'block',marginBottom:8}}>Password</label>
+              <div style={{position:'relative'}}>
+                <input className="input-field" type={show?'text':'password'} placeholder="Enter password" value={p} onChange={e=>setP(e.target.value)} onKeyDown={e=>e.key==='Enter'&&go()} style={{paddingRight:46}} autoComplete="current-password"/>
+                <button onClick={()=>setShow(s=>!s)} style={{position:'absolute',right:14,top:'50%',transform:'translateY(-50%)',background:'none',border:'none',cursor:'pointer',color:'rgba(226,232,240,0.38)',display:'flex',padding:0}}>{I.eye(show)}</button>
+              </div>
+            </div>
+            {err&&<div style={{background:'rgba(239,68,68,0.08)',border:'1px solid rgba(239,68,68,0.22)',borderRadius:9,padding:'10px 13px',display:'flex',alignItems:'center',gap:9,fontSize:13,color:'#fca5a5'}}>{I.warn}{err}</div>}
+            <button className="btn-primary" onClick={go} disabled={loading} style={{width:'100%',marginTop:4,display:'flex',alignItems:'center',justifyContent:'center',gap:9,height:50}}>
+              {loading?<><div className="anim-spin" style={{width:17,height:17,border:'2px solid rgba(255,255,255,0.28)',borderTopColor:'white',borderRadius:'50%'}}/>Authenticating...</>:'Login to System'}
+            </button>
+          </div>
+          <div style={{marginTop:24,padding:'13px 15px',borderRadius:10,background:'rgba(0,168,107,0.05)',border:'1px dashed rgba(0,168,107,0.18)'}}>
+            <p style={{fontSize:10.5,textTransform:'uppercase',letterSpacing:1.1,color:'rgba(0,168,107,0.65)',fontWeight:700,marginBottom:9,fontFamily:'Rajdhani,sans-serif'}}>Demo Credentials</p>
+            {[['admin','Fuel@2024','Admin'],['operator1','Op@2024','Operator'],['operator2','Op@2024','Operator']].map(([un,pw,role])=>(
+              <div key={un} onClick={()=>{setU(un);setP(pw);}} style={{display:'flex',justifyContent:'space-between',alignItems:'center',fontSize:12.5,color:'rgba(226,232,240,0.5)',padding:'4px 0',cursor:'pointer'}}
+                onMouseEnter={e=>e.currentTarget.style.color='rgba(226,232,240,0.8)'}
+                onMouseLeave={e=>e.currentTarget.style.color='rgba(226,232,240,0.5)'}>
+                <span><span style={{color:'#00a86b',fontWeight:500,fontFamily:'monospace'}}>{un}</span> / {pw}</span>
+                <span className="badge badge-blue" style={{fontSize:10}}>{role}</span>
+              </div>
+            ))}
+            <p style={{fontSize:11,color:'rgba(226,232,240,0.28)',marginTop:8}}>Click a row to autofill credentials</p>
+          </div>
+        </div>
+        <p style={{textAlign:'center',fontSize:11.5,color:'rgba(226,232,240,0.2)',marginTop:22,letterSpacing:0.5}}>Ministry of Energy and Mineral Resources, Government of Bangladesh</p>
+      </div>
+    </div>
+  );
+};
+
+/* -------- STAT CARD -------- */
+const StatCard = ({label,val,sub,color,icon}) => (
+  <div className="glass" style={{borderRadius:14,padding:'18px 20px',position:'relative',overflow:'hidden'}}>
+    <div style={{position:'absolute',top:-18,right:-18,width:80,height:80,borderRadius:'50%',background:`${color}0e`}}/>
+    <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start'}}>
+      <div>
+        <p style={{fontSize:11,color:'rgba(226,232,240,0.38)',textTransform:'uppercase',letterSpacing:1,marginBottom:6,fontWeight:600}}>{label}</p>
+        <p className="num" style={{fontSize:30,color:'#fff',marginBottom:4}}>{val}</p>
+        {sub&&<p style={{fontSize:12,color}}>{sub}</p>}
+      </div>
+      <div style={{width:40,height:40,borderRadius:11,background:`${color}16`,display:'flex',alignItems:'center',justifyContent:'center',color,flexShrink:0}}>{icon}</div>
+    </div>
+  </div>
+);
+
+/* -------- DASHBOARD HOME -------- */
+const Home = ({transactions,citizens,operator}) => {
+  const todayStr = new Date().toISOString().slice(0,10);
+  const todayTxn = transactions.filter(t=>t.time.startsWith(todayStr));
+  const totalL = transactions.filter(t=>t.status==='success').reduce((a,t)=>a+t.amount,0);
+  const fuelDist = {};
+  transactions.filter(t=>t.status==='success').forEach(t=>{fuelDist[t.fuelType]=(fuelDist[t.fuelType]||0)+t.amount;});
+  const maxF = Math.max(...Object.values(fuelDist));
+  return (
+    <div>
+      <div style={{marginBottom:26}}>
+        <h2 style={{fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:25,letterSpacing:0.4}}>Overview</h2>
+        <p style={{color:'rgba(226,232,240,0.4)',fontSize:13.5,marginTop:5}}>Welcome back, {operator.name} -- {operator.station}</p>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(195px,1fr))',gap:13,marginBottom:22}}>
+        <StatCard label="Today's Transactions" val={todayTxn.length} sub={`${todayTxn.filter(t=>t.status==='success').length} successful`} color="#00a86b" icon={I.fuel}/>
+        <StatCard label="Total Liters Dispensed" val={totalL+'L'} sub="All time" color="#60a5fa" icon={I.fuel}/>
+        <StatCard label="Registered Citizens" val={Object.keys(citizens).length} sub="In system" color="#f0b429" icon={I.id}/>
+        <StatCard label="Denied Attempts" val={transactions.filter(t=>t.status==='denied').length} sub="All time" color="#ef4444" icon={I.warn}/>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:16}}>
+        <div className="glass" style={{borderRadius:15,padding:22}}>
+          <h3 style={{fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:16,marginBottom:18,letterSpacing:0.3}}>Fuel Distribution (Liters)</h3>
+          <div style={{display:'flex',flexDirection:'column',gap:14}}>
+            {Object.entries(fuelDist).map(([f,a])=>(
+              <div key={f}>
+                <div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}>
+                  <span style={{fontSize:13.5,color:FUEL_COL[f],fontWeight:500}}>{f}</span>
+                  <span className="num" style={{fontSize:14}}>{a}L</span>
+                </div>
+                <div className="quota-bar"><div className="quota-fill" style={{width:`${(a/maxF)*100}%`,background:FUEL_COL[f],opacity:0.75}}/></div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="glass" style={{borderRadius:15,padding:22}}>
+          <h3 style={{fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:16,marginBottom:16,letterSpacing:0.3}}>Recent Activity</h3>
+          <div style={{display:'flex',flexDirection:'column',gap:9}}>
+            {transactions.slice(0,7).map(t=>(
+              <div key={t.id} style={{display:'flex',alignItems:'center',gap:11,padding:'9px 11px',borderRadius:9,background:'rgba(255,255,255,0.02)',border:'1px solid rgba(255,255,255,0.04)'}}>
+                <div style={{width:32,height:32,borderRadius:8,background:t.status==='success'?'rgba(0,168,107,0.12)':'rgba(239,68,68,0.12)',display:'flex',alignItems:'center',justifyContent:'center',color:t.status==='success'?'#00a86b':'#ef4444',flexShrink:0}}>
+                  {t.status==='success'?I.ok:I.x}
+                </div>
+                <div style={{flex:1,minWidth:0}}>
+                  <p style={{fontSize:13,fontWeight:500,margin:0,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{t.citizenName}</p>
+                  <p style={{fontSize:11,color:'rgba(226,232,240,0.32)',margin:'2px 0 0'}}>{t.time.slice(11,16)} -- {t.fuelType}</p>
+                </div>
+                <span className="num" style={{fontSize:13.5,color:t.status==='success'?'#00a86b':'#ef4444',flexShrink:0}}>{t.status==='success'?`+${t.amount}L`:'DENIED'}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* -------- VERIFY PAGE -------- */
+const Verify = ({citizens,setCitizens,addTxn,operator,toast}) => {
+  const [nid,setNid]=useState(''); const [state,setState]=useState('idle');
+  const [cit,setCit]=useState(null); const [amt,setAmt]=useState(''); const [busy,setBusy]=useState(false);
+
+  const doVerify = async () => {
+    const n=nid.trim();
+    if(!n){toast('error','NID Required','Please enter a valid NID number.');return;}
+    if(n.length<10){toast('error','Invalid Format','NID must be at least 10 digits.');return;}
+    setState('loading');setCit(null);setAmt('');
+    await new Promise(r=>setTimeout(r,1500+Math.random()*500));
+    const found=citizens[n];
+    if(found){setCit(found);setState('found');toast('success','NID Verified',`Identity confirmed: ${found.name}`);}
+    else{setState('notfound');toast('error','NID Not Found','No citizen found with this NID in the national database.');}
+  };
+
+  const doDispense = async () => {
+    const a=parseFloat(amt);
+    if(!a||a<=0){toast('error','Invalid Amount','Enter a valid fuel amount in liters.');return;}
+    if(cit.status==='suspended'){
+      toast('error','Account Suspended','This citizen account is suspended. No fuel can be dispensed.');
+      addTxn({citizenName:cit.name,nid:cit.nid,fuelType:cit.fuelType,amount:0,status:'denied',note:'Account suspended',operator:operator.name,station:operator.station});
+      return;
+    }
+    const rem=cit.monthlyQuota-cit.usedQuota;
+    if(a>rem){
+      toast('error','Quota Exceeded',`Only ${rem.toFixed(1)}L remaining. Requested: ${a}L`);
+      addTxn({citizenName:cit.name,nid:cit.nid,fuelType:cit.fuelType,amount:0,status:'denied',note:`Exceeds quota (req ${a}L, avail ${rem}L)`,operator:operator.name,station:operator.station});
+      return;
+    }
+    setBusy(true);
+    await new Promise(r=>setTimeout(r,1800));
+    const nu=cit.usedQuota+a;
+    setCitizens(prev=>({...prev,[cit.nid]:{...prev[cit.nid],usedQuota:nu}}));
+    setCit(prev=>({...prev,usedQuota:nu}));
+    addTxn({citizenName:cit.name,nid:cit.nid,fuelType:cit.fuelType,amount:a,status:'success',operator:operator.name,station:operator.station});
+    toast('success','Fuel Dispensed',`${a}L of ${cit.fuelType} dispensed to ${cit.name}`);
+    setAmt('');setBusy(false);
+  };
+
+  const reset = () => {setNid('');setState('idle');setCit(null);setAmt('');};
+  const rem = cit?cit.monthlyQuota-cit.usedQuota:0;
+  const pct = cit?(cit.usedQuota/cit.monthlyQuota)*100:0;
+  const qColor = pct>=100?'#ef4444':pct>=80?'#f0b429':'#00a86b';
+
+  return (
+    <div style={{maxWidth:820,margin:'0 auto'}}>
+      <div style={{marginBottom:26}}>
+        <h2 style={{fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:25,letterSpacing:0.4}}>NID Verification</h2>
+        <p style={{color:'rgba(226,232,240,0.4)',fontSize:13.5,marginTop:5}}>Verify citizen identity and manage fuel quota allocation</p>
+      </div>
+
+      {/* NID Input */}
+      <div className="glass" style={{borderRadius:15,padding:26,marginBottom:18}}>
+        <label style={{fontSize:11.5,color:'rgba(226,232,240,0.42)',textTransform:'uppercase',letterSpacing:1.1,fontWeight:600,display:'block',marginBottom:11}}>National Identity Number (NID)</label>
+        <div style={{display:'flex',gap:11}}>
+          <div style={{flex:1,position:'relative'}}>
+            <input className="input-field" placeholder="Enter 10-17 digit NID..." value={nid} onChange={e=>setNid(e.target.value.replace(/\D/g,''))} onKeyDown={e=>e.key==='Enter'&&state!=='loading'&&doVerify()} maxLength={17} style={{paddingLeft:46,fontFamily:'Rajdhani,sans-serif',fontSize:18,letterSpacing:2.5}}/>
+            <div style={{position:'absolute',left:14,top:'50%',transform:'translateY(-50%)',color:'rgba(226,232,240,0.28)'}}>{I.id}</div>
+          </div>
+          <button className="btn-primary" onClick={doVerify} disabled={state==='loading'} style={{minWidth:128,display:'flex',alignItems:'center',justifyContent:'center',gap:7,whiteSpace:'nowrap'}}>
+            {state==='loading'?<><div className="anim-spin" style={{width:15,height:15,border:'2px solid rgba(255,255,255,0.28)',borderTopColor:'white',borderRadius:'50%'}}/>Verifying...</>:<>{I.srch} Verify NID</>}
+          </button>
+          {state!=='idle'&&<button className="btn-outline" onClick={reset} style={{minWidth:72}}>Clear</button>}
+        </div>
+        {/* Quick test NIDs */}
+        <div style={{marginTop:14,display:'flex',flexWrap:'wrap',gap:7,alignItems:'center'}}>
+          <span style={{fontSize:11.5,color:'rgba(226,232,240,0.28)',marginRight:2}}>Quick test:</span>
+          {[['1991001234567','Active'],['1993005678901','Low Quota'],['1995009012345','Full Quota'],['1999007788990','Suspended'],['0000000000000','Not Found']].map(([n,l])=>(
+            <button key={n} onClick={()=>setNid(n)} style={{fontSize:11,padding:'3px 9px',borderRadius:6,background:'rgba(255,255,255,0.04)',border:'1px solid rgba(255,255,255,0.08)',color:'rgba(226,232,240,0.44)',cursor:'pointer',fontFamily:'Rajdhani,sans-serif',letterSpacing:0.4,transition:'all 0.2s'}}
+              onMouseEnter={e=>{e.target.style.background='rgba(0,168,107,0.1)';e.target.style.color='#00a86b';e.target.style.borderColor='rgba(0,168,107,0.3)';}}
+              onMouseLeave={e=>{e.target.style.background='rgba(255,255,255,0.04)';e.target.style.color='rgba(226,232,240,0.44)';e.target.style.borderColor='rgba(255,255,255,0.08)';}}>
+              {l}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Loading */}
+      {state==='loading'&&(
+        <div className="glass anim-slide" style={{borderRadius:15,padding:38,textAlign:'center',marginBottom:18}}>
+          <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:14}}>
+            <div style={{width:52,height:52,borderRadius:'50%',border:'3px solid rgba(0,168,107,0.18)',borderTopColor:'#00a86b',animation:'spin 0.85s linear infinite'}}/>
+            <div>
+              <p style={{fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:18,margin:0}}>Contacting NID Authority Server</p>
+              <p style={{fontSize:13,color:'rgba(226,232,240,0.4)',marginTop:5}}>Bangladesh Election Commission -- Secure Encrypted Verification</p>
+            </div>
+            <div style={{display:'flex',gap:6}}>
+              {['Connecting','Authenticating','Retrieving Record'].map((s,i)=>(
+                <span key={s} style={{fontSize:11,padding:'3px 9px',borderRadius:99,background:'rgba(0,168,107,0.09)',color:'rgba(0,168,107,0.8)',border:'1px solid rgba(0,168,107,0.18)',opacity:0.6+i*0.15}}>{s}</span>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Not Found */}
+      {state==='notfound'&&(
+        <div className="anim-slide" style={{borderRadius:15,padding:24,marginBottom:18,background:'rgba(239,68,68,0.06)',border:'1px solid rgba(239,68,68,0.18)',display:'flex',alignItems:'center',gap:16}}>
+          <div style={{width:46,height:46,borderRadius:12,background:'rgba(239,68,68,0.14)',display:'flex',alignItems:'center',justifyContent:'center',color:'#ef4444',flexShrink:0}}>{I.x}</div>
+          <div>
+            <p style={{fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:17,margin:0,color:'#fca5a5'}}>NID Not Found</p>
+            <p style={{fontSize:13,color:'rgba(226,232,240,0.45)',marginTop:4}}>NID <code style={{fontFamily:'monospace',color:'#fca5a5',background:'rgba(239,68,68,0.1)',padding:'1px 6px',borderRadius:4}}>{nid}</code> is not registered in the National Fuel Quota System.</p>
+          </div>
+        </div>
+      )}
+
+      {/* Citizen Found */}
+      {state==='found'&&cit&&(
+        <div className="anim-slide">
+          <div className="glass" style={{borderRadius:15,padding:26,marginBottom:16}}>
+            {/* Header */}
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',marginBottom:22}}>
+              <div style={{display:'flex',alignItems:'center',gap:16}}>
+                <div style={{width:62,height:62,borderRadius:15,background:'linear-gradient(135deg,rgba(0,168,107,0.28),rgba(0,168,107,0.08))',border:'1px solid rgba(0,168,107,0.28)',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:20,color:'#00a86b'}}>{cit.av}</div>
+                <div>
+                  <div style={{display:'flex',alignItems:'center',gap:9,marginBottom:4}}>
+                    <h3 style={{fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:21}}>{cit.name}</h3>
+                    <span className={`badge ${cit.status==='active'?'badge-green':'badge-red'}`}>{cit.status==='active'?'Active':'Suspended'}</span>
+                  </div>
+                  <p style={{fontSize:12.5,color:'rgba(226,232,240,0.4)',fontFamily:'Rajdhani,sans-serif',letterSpacing:1.2}}>NID: {cit.nid}</p>
+                </div>
+              </div>
+              <span className="badge badge-blue" style={{fontSize:12,padding:'5px 12px'}}>{cit.division} Division</span>
+            </div>
+            {/* Info Grid */}
+            <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(172px,1fr))',gap:10,marginBottom:22}}>
+              {[['Date of Birth',cit.dob,null],["Father's Name",cit.fatherName,null],['District',cit.district,null],['Vehicle Type',cit.vehicle,null],['Vehicle Reg.',cit.vehicleReg,null],['Registered Fuel',cit.fuelType,FUEL_COL[cit.fuelType]]].map(([l,v,c])=>(
+                <div key={l} style={{padding:'11px 13px',borderRadius:9,background:'rgba(255,255,255,0.025)',border:'1px solid rgba(255,255,255,0.055)'}}>
+                  <p style={{fontSize:10.5,color:'rgba(226,232,240,0.32)',textTransform:'uppercase',letterSpacing:1,marginBottom:4,fontWeight:600}}>{l}</p>
+                  <p style={{fontSize:13.5,fontWeight:500,color:c||'rgba(226,232,240,0.82)'}}>{v}</p>
+                </div>
+              ))}
+            </div>
+            {/* Quota */}
+            <div style={{padding:'18px 20px',borderRadius:12,background:'rgba(255,255,255,0.02)',border:'1px solid rgba(255,255,255,0.055)'}}>
+              <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:13}}>
+                <div>
+                  <p style={{fontSize:11,color:'rgba(226,232,240,0.38)',textTransform:'uppercase',letterSpacing:1,marginBottom:3,fontWeight:600}}>Monthly Quota</p>
+                  <p style={{fontSize:12.5,color:'rgba(226,232,240,0.5)'}}>Period: {new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'})}</p>
+                </div>
+                <div style={{textAlign:'right'}}>
+                  <span className="num" style={{fontSize:30,color:qColor}}>{rem.toFixed(1)}</span>
+                  <span style={{fontSize:13.5,color:'rgba(226,232,240,0.38)',marginLeft:4}}>L remaining</span>
+                  <p style={{fontSize:12,color:'rgba(226,232,240,0.3)',marginTop:2}}>{cit.usedQuota}L used / {cit.monthlyQuota}L total</p>
+                </div>
+              </div>
+              <div className="quota-bar">
+                <div className="quota-fill" style={{width:`${Math.min(pct,100)}%`,background:pct>=100?'linear-gradient(90deg,#ef4444,#dc2626)':pct>=80?'linear-gradient(90deg,#f0b429,#d97706)':'linear-gradient(90deg,#00a86b,#009960)'}}/>
+              </div>
+              <div style={{display:'flex',justifyContent:'space-between',marginTop:7}}>
+                <span style={{fontSize:12,color:qColor,fontWeight:500}}>{pct.toFixed(1)}% used</span>
+                <span style={{fontSize:12,color:'rgba(226,232,240,0.3)'}}>Resets 1st of next month</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Dispense or Blocked */}
+          {cit.status==='active'&&rem>0?(
+            <div className="glass" style={{borderRadius:15,padding:26}}>
+              <h3 style={{fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:17,marginBottom:18,letterSpacing:0.3}}>Dispense {cit.fuelType}</h3>
+              <div style={{display:'flex',gap:12,alignItems:'flex-end',flexWrap:'wrap'}}>
+                <div style={{flex:1,minWidth:200}}>
+                  <label style={{fontSize:11.5,color:'rgba(226,232,240,0.42)',textTransform:'uppercase',letterSpacing:1.1,fontWeight:600,display:'block',marginBottom:9}}>Amount (Liters) -- Max: {rem.toFixed(1)}L</label>
+                  <input className="input-field" type="number" placeholder={`0.1 - ${rem.toFixed(1)}`} value={amt} onChange={e=>setAmt(e.target.value)} min="0.1" max={rem} step="0.5" style={{fontFamily:'Rajdhani,sans-serif',fontSize:20,letterSpacing:1.5}} onKeyDown={e=>e.key==='Enter'&&!busy&&doDispense()}/>
+                </div>
+                <div>
+                  <label style={{fontSize:11.5,color:'rgba(226,232,240,0.42)',textTransform:'uppercase',letterSpacing:1.1,fontWeight:600,display:'block',marginBottom:9}}>Fuel Type</label>
+                  <div style={{height:50,padding:'0 18px',borderRadius:10,background:`${FUEL_COL[cit.fuelType]}14`,border:`1px solid ${FUEL_COL[cit.fuelType]}30`,display:'flex',alignItems:'center',gap:8,color:FUEL_COL[cit.fuelType],fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:15,whiteSpace:'nowrap'}}>{I.fuel} {cit.fuelType}</div>
+                </div>
+                <button className="btn-primary" onClick={doDispense} disabled={busy||!amt||parseFloat(amt)<=0} style={{height:50,minWidth:148,display:'flex',alignItems:'center',justifyContent:'center',gap:7,whiteSpace:'nowrap'}}>
+                  {busy?<><div className="anim-spin" style={{width:15,height:15,border:'2px solid rgba(255,255,255,0.28)',borderTopColor:'white',borderRadius:'50%'}}/>Dispensing...</>:<>{I.fuel} Dispense Fuel</>}
+                </button>
+              </div>
+              {amt&&parseFloat(amt)>rem&&<div style={{marginTop:11,padding:'9px 13px',borderRadius:8,background:'rgba(239,68,68,0.07)',border:'1px solid rgba(239,68,68,0.18)',color:'#fca5a5',fontSize:13,display:'flex',alignItems:'center',gap:8}}>{I.warn} Exceeds remaining quota. Maximum allowed: {rem.toFixed(1)}L</div>}
+            </div>
+          ):(
+            <div style={{borderRadius:15,padding:22,background:cit.status==='suspended'?'rgba(239,68,68,0.06)':'rgba(240,180,41,0.06)',border:`1px solid ${cit.status==='suspended'?'rgba(239,68,68,0.22)':'rgba(240,180,41,0.22)'}`,display:'flex',alignItems:'center',gap:15}}>
+              <div style={{width:44,height:44,borderRadius:12,background:cit.status==='suspended'?'rgba(239,68,68,0.14)':'rgba(240,180,41,0.14)',display:'flex',alignItems:'center',justifyContent:'center',color:cit.status==='suspended'?'#ef4444':'#f0b429',flexShrink:0}}>{I.warn}</div>
+              <div>
+                <p style={{fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:17,color:cit.status==='suspended'?'#fca5a5':'#fde68a'}}>{cit.status==='suspended'?'Account Suspended':'Monthly Quota Exhausted'}</p>
+                <p style={{fontSize:13,color:'rgba(226,232,240,0.45)',marginTop:4}}>{cit.status==='suspended'?'This account is suspended. Contact the Ministry to resolve.':'Full monthly quota used. Quota resets on the 1st of next month.'}</p>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+/* -------- TRANSACTION LOG -------- */
+const Logs = ({transactions}) => {
+  const [q,setQ]=useState(''); const [pg,setPg]=useState(1); const [fs,setFs]=useState('all');
+  const PER=9;
+  const filtered = transactions.filter(t=>{
+    const s=q.toLowerCase();
+    return(!s||t.citizenName.toLowerCase().includes(s)||t.nid.includes(s)||t.fuelType.toLowerCase().includes(s)||t.id.toLowerCase().includes(s)||t.operator.toLowerCase().includes(s))&&(fs==='all'||t.status===fs);
+  });
+  const total=Math.max(1,Math.ceil(filtered.length/PER));
+  const cur=Math.min(pg,total);
+  const rows=filtered.slice((cur-1)*PER,cur*PER);
+  return (
+    <div>
+      <div style={{marginBottom:26}}>
+        <h2 style={{fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:25,letterSpacing:0.4}}>Transaction Log</h2>
+        <p style={{color:'rgba(226,232,240,0.4)',fontSize:13.5,marginTop:5}}>Complete history of all fuel dispensing transactions</p>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fill,minmax(140px,1fr))',gap:11,marginBottom:18}}>
+        {[['Total Records',transactions.length,'#60a5fa'],['Successful',transactions.filter(t=>t.status==='success').length,'#00a86b'],['Denied',transactions.filter(t=>t.status==='denied').length,'#ef4444'],['Total Liters',transactions.reduce((a,t)=>a+(t.amount||0),0)+'L','#f0b429']].map(([l,v,c])=>(
+          <div key={l} className="glass" style={{borderRadius:12,padding:'14px 17px'}}>
+            <p style={{fontSize:10.5,color:'rgba(226,232,240,0.36)',textTransform:'uppercase',letterSpacing:1,marginBottom:5,fontWeight:600}}>{l}</p>
+            <p className="num" style={{fontSize:24,color:c}}>{v}</p>
+          </div>
+        ))}
+      </div>
+      <div className="glass" style={{borderRadius:15,overflow:'hidden'}}>
+        <div style={{padding:'16px 20px',borderBottom:'1px solid rgba(255,255,255,0.055)',display:'flex',gap:11,flexWrap:'wrap',alignItems:'center'}}>
+          <div style={{flex:1,minWidth:190,position:'relative'}}>
+            <input className="input-field" placeholder="Search name, NID, fuel type, operator..." value={q} onChange={e=>{setQ(e.target.value);setPg(1);}} style={{paddingLeft:40}}/>
+            <div style={{position:'absolute',left:13,top:'50%',transform:'translateY(-50%)',color:'rgba(226,232,240,0.28)'}}>{I.srch}</div>
+          </div>
+          <div style={{display:'flex',gap:7}}>
+            {['all','success','denied'].map(f=>(
+              <button key={f} onClick={()=>{setFs(f);setPg(1);}} style={{padding:'8px 15px',borderRadius:8,border:`1px solid ${fs===f?(f==='success'?'rgba(0,168,107,0.3)':f==='denied'?'rgba(239,68,68,0.3)':'rgba(255,255,255,0.14)'):'transparent'}`,background:fs===f?(f==='success'?'rgba(0,168,107,0.15)':f==='denied'?'rgba(239,68,68,0.15)':'rgba(255,255,255,0.08)'):'rgba(255,255,255,0.03)',color:fs===f?(f==='success'?'#00a86b':f==='denied'?'#ef4444':'#e2e8f0'):'rgba(226,232,240,0.38)',cursor:'pointer',fontFamily:'Rajdhani,sans-serif',fontWeight:600,fontSize:13,letterSpacing:0.4,transition:'all 0.2s'}}>
+                {f.charAt(0).toUpperCase()+f.slice(1)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div style={{overflowX:'auto'}}>
+          <table className="data-table">
+            <thead><tr>
+              <th>Transaction ID</th><th>Date &amp; Time</th><th>Citizen Name</th><th>NID</th><th>Fuel</th><th>Amount</th><th>Status</th><th>Operator</th>
+            </tr></thead>
+            <tbody>
+              {rows.length===0?<tr><td colSpan={8} style={{textAlign:'center',padding:'40px 20px',color:'rgba(226,232,240,0.28)',fontStyle:'italic'}}>No transactions found</td></tr>
+              :rows.map(t=>(
+                <tr key={t.id}>
+                  <td><code style={{fontSize:11.5,color:'rgba(226,232,240,0.42)',background:'rgba(255,255,255,0.04)',padding:'2px 7px',borderRadius:4}}>{t.id}</code></td>
+                  <td style={{fontSize:12.5,color:'rgba(226,232,240,0.5)',whiteSpace:'nowrap'}}>{t.time}</td>
+                  <td style={{fontWeight:500}}>{t.citizenName}</td>
+                  <td><code style={{fontFamily:'monospace',fontSize:12.5}}>{t.nid}</code></td>
+                  <td><span style={{color:FUEL_COL[t.fuelType]||'#e2e8f0',fontWeight:500,fontSize:13.5}}>{t.fuelType}</span></td>
+                  <td><span className="num" style={{fontSize:14.5,color:t.status==='success'?'#00a86b':'#ef4444'}}>{t.status==='success'?t.amount+'L':'--'}</span></td>
+                  <td>
+                    <span className={`badge ${t.status==='success'?'badge-green':'badge-red'}`}>{t.status==='success'?'Success':'Denied'}</span>
+                    {t.note&&<span style={{marginLeft:6,fontSize:11,color:'rgba(239,68,68,0.55)',cursor:'help'}} title={t.note}>[?]</span>}
+                  </td>
+                  <td style={{fontSize:12.5,color:'rgba(226,232,240,0.5)'}}>{t.operator}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div style={{padding:'13px 20px',borderTop:'1px solid rgba(255,255,255,0.055)',display:'flex',justifyContent:'space-between',alignItems:'center',flexWrap:'wrap',gap:10}}>
+          <span style={{fontSize:12.5,color:'rgba(226,232,240,0.35)'}}>Showing {filtered.length===0?0:(cur-1)*PER+1}-{Math.min(cur*PER,filtered.length)} of {filtered.length}</span>
+          <div style={{display:'flex',gap:7,alignItems:'center'}}>
+            <button onClick={()=>setPg(p=>Math.max(1,p-1))} disabled={cur===1} style={{width:32,height:32,borderRadius:7,border:'1px solid rgba(255,255,255,0.09)',background:'rgba(255,255,255,0.04)',color:cur===1?'rgba(226,232,240,0.2)':'#e2e8f0',cursor:cur===1?'default':'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>{I.chev('l')}</button>
+            {Array.from({length:total},(_,i)=>i+1).filter(p=>Math.abs(p-cur)<=2).map(p=>(
+              <button key={p} onClick={()=>setPg(p)} style={{width:32,height:32,borderRadius:7,border:`1px solid ${p===cur?'rgba(0,168,107,0.35)':'rgba(255,255,255,0.09)'}`,background:p===cur?'rgba(0,168,107,0.14)':'rgba(255,255,255,0.04)',color:p===cur?'#00a86b':'rgba(226,232,240,0.55)',cursor:'pointer',fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:13.5,transition:'all 0.2s'}}>{p}</button>
+            ))}
+            <button onClick={()=>setPg(p=>Math.min(total,p+1))} disabled={cur===total} style={{width:32,height:32,borderRadius:7,border:'1px solid rgba(255,255,255,0.09)',background:'rgba(255,255,255,0.04)',color:cur===total?'rgba(226,232,240,0.2)':'#e2e8f0',cursor:cur===total?'default':'pointer',display:'flex',alignItems:'center',justifyContent:'center'}}>{I.chev()}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+/* -------- APP -------- */
+const App = () => {
+  const [screen,setScreen]=useState('login');
+  const [op,setOp]=useState(null);
+  const [citizens,setCitizens]=useState(INIT_CITIZENS);
+  const [txns,setTxns]=useState(INIT_TXN);
+  const [tab,setTab]=useState('verify');
+  const [toasts,setToasts]=useState([]);
+
+  const toast = useCallback((type,title,msg)=>{
+    const id=Date.now()+Math.random();
+    setToasts(p=>[...p,{id,type,title,msg}]);
+    setTimeout(()=>setToasts(p=>p.filter(t=>t.id!==id)),4800);
+  },[]);
+  const rmToast = useCallback(id=>setToasts(p=>p.filter(t=>t.id!==id)),[]);
+
+  const addTxn = useCallback(data=>{
+    const p=n=>String(n).padStart(2,'0');
+    const d=new Date();
+    const time=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+    setTxns(prev=>[{id:mkId(),time,...data},,...prev]);
+  },[]);
+
+  const NAV=[
+    {id:'home',label:'Overview',icon:I.grid},
+    {id:'verify',label:'Verify & Dispense',icon:I.id},
+    {id:'logs',label:'Transaction Log',icon:I.log},
+  ];
+
+  if(screen==='login') return (
+    <>
+      <div className="bg-mesh"/><div className="bg-grid"/>
+      <Toasts toasts={toasts} remove={rmToast}/>
+      <Login onLogin={o=>{setOp({...o});setScreen('dashboard');}}/>
+    </>
+  );
+
+  return (
+    <>
+      <div className="bg-mesh"/><div className="bg-grid"/>
+      <Toasts toasts={toasts} remove={rmToast}/>
+      <div style={{position:'relative',zIndex:1}}>
+        {/* Sidebar */}
+        <div className="sidebar glass">
+          <div style={{display:'flex',alignItems:'center',gap:11,padding:'0 6px',marginBottom:30}}>
+            <div style={{width:36,height:36,borderRadius:10,background:'linear-gradient(135deg,rgba(0,168,107,0.28),rgba(0,168,107,0.08))',border:'1px solid rgba(0,168,107,0.28)',display:'flex',alignItems:'center',justifyContent:'center',color:'#00a86b',flexShrink:0}}>{I.fuel}</div>
+            <div>
+              <p style={{fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:17,letterSpacing:1.2,lineHeight:1}}><span style={{color:'#00a86b'}}>BANGLA</span><span>FUEL</span></p>
+              <p style={{fontSize:10,color:'rgba(226,232,240,0.28)',letterSpacing:'1.8px',textTransform:'uppercase',marginTop:2}}>Quota System</p>
+            </div>
+          </div>
+          <nav style={{flex:1}}>
+            {NAV.map(n=>(
+              <div key={n.id} className={`nav-item ${tab===n.id?'active':''}`} onClick={()=>setTab(n.id)}>
+                {n.icon}{n.label}
+              </div>
+            ))}
+          </nav>
+          <div style={{borderTop:'1px solid rgba(255,255,255,0.065)',paddingTop:14,marginTop:14}}>
+            <div style={{padding:'11px 12px',borderRadius:11,background:'rgba(255,255,255,0.028)',marginBottom:11}}>
+              <div style={{display:'flex',alignItems:'center',gap:9,marginBottom:7}}>
+                <div style={{width:32,height:32,borderRadius:9,background:'rgba(0,168,107,0.18)',display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'Rajdhani,sans-serif',fontWeight:700,fontSize:13,color:'#00a86b',flexShrink:0}}>
+                  {op.name.split(' ').map(w=>w[0]).join('').slice(0,2)}
+                </div>
+                <div style={{minWidth:0}}>
+                  <p style={{fontSize:13,fontWeight:600,margin:0,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{op.name}</p>
+                  <p style={{fontSize:11,color:'#00a86b',margin:0,fontFamily:'Rajdhani,sans-serif'}}>{op.id} -- {op.role}</p>
+                </div>
+              </div>
+              <p style={{fontSize:11,color:'rgba(226,232,240,0.3)',lineHeight:1.4}}>{op.station}</p>
+            </div>
+            <button onClick={()=>{setScreen('login');setOp(null);setTab('verify');toast('info','Logged Out','Session ended securely.');}} style={{width:'100%',display:'flex',alignItems:'center',gap:9,padding:'10px 13px',borderRadius:10,background:'rgba(239,68,68,0.07)',border:'1px solid rgba(239,68,68,0.14)',color:'#fca5a5',cursor:'pointer',fontSize:13.5,fontWeight:500,transition:'all 0.2s'}} onMouseEnter={e=>e.currentTarget.style.background='rgba(239,68,68,0.14)'} onMouseLeave={e=>e.currentTarget.style.background='rgba(239,68,68,0.07)'}>
+              {I.out} Sign Out
+            </button>
+          </div>
+        </div>
+        {/* Main */}
+        <div className="main-content">
+          <div style={{padding:'15px 26px',borderBottom:'1px solid rgba(255,255,255,0.05)',display:'flex',alignItems:'center',justifyContent:'space-between',background:'rgba(6,13,24,0.55)',backdropFilter:'blur(12px)',position:'sticky',top:0,zIndex:30}}>
+            <span style={{fontFamily:'Rajdhani,sans-serif',fontWeight:600,fontSize:15.5,color:'rgba(226,232,240,0.55)',letterSpacing:0.4}}>{NAV.find(n=>n.id===tab)?.label}</span>
+            <div style={{display:'flex',alignItems:'center',gap:13}}>
+              <span style={{fontSize:12.5,color:'rgba(226,232,240,0.3)',fontFamily:'Rajdhani,sans-serif',letterSpacing:0.4}}>{new Date().toLocaleDateString('en-BD',{weekday:'short',year:'numeric',month:'short',day:'numeric'})}</span>
+              <div style={{display:'flex',alignItems:'center',gap:6,padding:'4px 11px',borderRadius:99,background:'rgba(0,168,107,0.09)',border:'1px solid rgba(0,168,107,0.18)'}}>
+                <div style={{width:7,height:7,borderRadius:'50%',background:'#00a86b',animation:'pulseDot 2s ease-in-out infinite'}}/>
+                <span style={{fontSize:11,color:'#00a86b',fontWeight:700,fontFamily:'Rajdhani,sans-serif',letterSpacing:1}}>LIVE</span>
+              </div>
+            </div>
+          </div>
+          <div style={{padding:'28px 26px'}}>
+            {tab==='home'&&<Home transactions={txns} citizens={citizens} operator={op}/>}
+            {tab==='verify'&&<Verify citizens={citizens} setCitizens={setCitizens} addTxn={addTxn} operator={op} toast={toast}/>}
+            {tab==='logs'&&<Logs transactions={txns}/>}
+          </div>
+        </div>
+      </div>
+    </>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
